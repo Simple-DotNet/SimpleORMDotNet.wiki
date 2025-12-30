@@ -21,14 +21,23 @@ public partial class AppDbContext : StaticDbContext
 
 ## Database Type Values
 
-- `0`: SQLite
-- `1`: PostgreSQL
-- `2`: Oracle (planned)
-- `3`: Cassandra (planned)
-- `4`: MongoDB (planned)
-- `5`: CouchDB (planned)
-- `6`: Azure SQL / SQL Server (planned)
-- `7`: Amazon Aurora / MySQL (planned)
+SimpleORMDotNet supports **9 databases**:
+
+| Type ID | Database | Protocol |
+|---------|----------|----------|
+| 0 | SQLite | Native VFS |
+| 1 | PostgreSQL | Wire Protocol |
+| 3 | Cassandra | CQL Binary |
+| 4 | MongoDB | Wire Protocol |
+| 5 | CouchDB | HTTP REST |
+| 6 | SQL Server | TDS Protocol |
+| 7 | MySQL | Wire Protocol |
+| 8 | Elasticsearch | SQL API (HTTP) |
+| 9 | Redis* | RESP2 Protocol |
+
+\* **Redis**: Primary key operations only. See [Redis Guide](Redis-Guide) for limitations.
+
+**See**: [Supported Databases](Supported-Databases) for detailed connection examples and capabilities.
 
 ## Constructors
 
@@ -73,6 +82,29 @@ public StaticSet<User> Users { get; }
 public StaticSet<Post> Posts { get; }
 public StaticSet<Comment> Comments { get; }
 ```
+
+## Model Configuration (OnModelCreating)
+
+The source generator automatically overrides the `OnModelCreating` method and calls any methods decorated with `[EntityModelBuilder]`. This allows you to use the fluent API to configure entities beyond what attributes can express.
+
+Example:
+
+```csharp
+[StaticDbContext(1)]
+public partial class AppDbContext : StaticDbContext
+{
+    public StaticSet<User> Users { get; }
+
+    [EntityModelBuilder("Users")]
+    public void ConfigureUser(EntityTypeBuilder<User> builder)
+    {
+        builder.Property(u => u.Name).HasMaxLength(100).IsRequired();
+        builder.HasIndex(u => u.Email).IsUnique();
+    }
+}
+```
+
+The attribute's optional parameter can specify a custom table name and schema. If omitted, the default table name (the entity's class name) is used.
 
 ## Custom Configuration
 
